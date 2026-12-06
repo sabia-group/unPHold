@@ -56,12 +56,22 @@ GR_SPECIAL_POINTS = {
 GR_KPATH_DEFAULT = "GMKG"
 
 DETAILS_FREQ_MAX = 16.0  # THz, upper limit of the low-frequency detail figures and DOS zoom
+FC_DOWNLOAD_URL = "https://github.com/sabia-group/unPHold/releases/download/data-v1/force_constants.h5"
 
 
 def load(case_dir: Path):
     """simple wrapper to load the phonopy object with force constants"""
+    fc_path = case_dir / "force_constants.h5"
+    if not fc_path.exists():
+        msg = f"Missing force constants file at {fc_path}."
+        if case_dir.name == "graphene_MePTCDI_2x2_mace":
+            msg += (
+                "\nDownload it from the data-v1 GitHub Release:\n"
+                f"  curl -L -o {fc_path} {FC_DOWNLOAD_URL}"
+            )
+        raise FileNotFoundError(msg)
     ph = load_phonopy(case_dir / "phonopy.yaml", produce_fc=False, primitive_matrix="P")
-    ph.force_constants = read_force_constants_hdf5(case_dir / "force_constants.h5")
+    ph.force_constants = read_force_constants_hdf5(fc_path)
     return ph
 
 
