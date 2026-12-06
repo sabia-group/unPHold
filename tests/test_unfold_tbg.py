@@ -14,7 +14,7 @@ TBG_NAME = "m_2_r_1_sc_4_mace"
 
 def _load_tbg(data_dir, name):
     run_dir = data_dir / "tbg" / name
-    ph = load_phonopy(run_dir / "phonopy.yaml")
+    ph = load_phonopy(run_dir / "phonopy.yaml", primitive_matrix="P")
     ph.force_constants = read_force_constants_hdf5(run_dir / "force_constants.h5")
     return ph
 

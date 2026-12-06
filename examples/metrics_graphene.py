@@ -79,7 +79,7 @@ def plot_metric(bs, metric_segs, cbar_label, hsp_x, freq_max, path):
 def main(output: Path):
     output.mkdir(parents=True, exist_ok=True)
 
-    ph = load_phonopy(DATA / "phonopy.yaml")
+    ph = load_phonopy(DATA / "phonopy.yaml", primitive_matrix="P")
     ph.force_constants = read_force_constants_hdf5(DATA / "force_constants.h5")
 
     kpts, connections = get_band_qpoints_and_path_connections(KPATH, npoints=101)

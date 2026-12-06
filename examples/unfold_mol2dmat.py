@@ -60,7 +60,7 @@ DETAILS_FREQ_MAX = 16.0  # THz, upper limit of the low-frequency detail figures 
 
 def load(case_dir: Path):
     """simple wrapper to load the phonopy object with force constants"""
-    ph = load_phonopy(case_dir / "phonopy.yaml", produce_fc=False)
+    ph = load_phonopy(case_dir / "phonopy.yaml", produce_fc=False, primitive_matrix="P")
     ph.force_constants = read_force_constants_hdf5(case_dir / "force_constants.h5")
     return ph
 

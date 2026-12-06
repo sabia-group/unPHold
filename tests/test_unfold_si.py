@@ -58,7 +58,7 @@ def test_si_weight_conservation(data_dir):
 
     ph_sc.run_band_structure(kpts_sc, path_connections=connections, labels=SI_BZ_PATH[0])
 
-    atoms_uc = atoms_ph2ase(_load_si(data_dir, "uc_1_sc_2_aims").unitcell)
+    atoms_uc = atoms_ph2ase(_load_si(data_dir, "uc_1_sc_2_aims", primitive_matrix="P").unitcell)
     atoms_sc = atoms_ph2ase(ph_sc.unitcell)
 
     unfold = Unfold(unitcell=atoms_uc, supercell=atoms_sc, transformation_matrix=SI_TMAT)
@@ -77,7 +77,7 @@ def test_si_spectral_matches_uc(data_dir):
 
     Pearson r > 0.9999 and max normalised |diff| < 0.001 (manually validated: r = 1.0, diff = 0, machine precision).
     """
-    ph_uc = _load_si(data_dir, "uc_1_sc_2_aims")
+    ph_uc = _load_si(data_dir, "uc_1_sc_2_aims", primitive_matrix="P")
     ph_sc = _load_si(data_dir, "uc_2_sc_1_aims", primitive_matrix="P")
 
     kpts_uc, kpts_flat, connections, _ = _build_si_kpts()
@@ -115,3 +115,23 @@ def test_si_spectral_matches_uc(data_dir):
 
     assert pearson_r > 0.9999, f"Pearson r = {pearson_r:.6f}, expected > 0.9999"
     assert max_rel_diff < 0.001, f"Max normalised |diff| = {max_rel_diff:.4f}, expected < 0.001"
+
+
+@pytest.mark.filterwarnings("ignore:it is strongly recommended to provide perm_sc2gen")
+@pytest.mark.parametrize(
+    "primitive_matrix",
+    [
+        [[0.5, 0.0, 0.0], [0.0, 0.5, 0.0], [0.0, 0.0, 0.5]],  # reduced cell (fewer atoms)
+        [[1.0, -1.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]],  # unimodular basis change (same atom count)
+    ],
+)
+def test_calculate_sc_phonon_mismatched_primitive_raises(data_dir, primitive_matrix):
+    """calculate_sc_phonon rejects a dynamical matrix whose primitive cell differs from supercell."""
+    ph_sc = _load_si(data_dir, "uc_2_sc_1_aims", primitive_matrix=primitive_matrix)
+    atoms_uc = atoms_ph2ase(_load_si(data_dir, "uc_1_sc_2_aims", primitive_matrix="P").unitcell)
+    atoms_sc = atoms_ph2ase(ph_sc.unitcell)
+
+    unfold = Unfold(unitcell=atoms_uc, supercell=atoms_sc, transformation_matrix=SI_TMAT)
+    unfold.set_kpts_in_unitcell(numpy.array([[0.0, 0.0, 0.0]]), format="fractional")
+    with pytest.raises(ValueError, match="primitive_matrix"):
+        unfold.calculate_sc_phonon(dyn_sc=ph_sc.dynamical_matrix, factor="thz")

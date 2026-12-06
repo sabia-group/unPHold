@@ -63,7 +63,7 @@ def _overlay_bands(ax, bs, color="red", alpha=0.5, lw=0.8):
 
 
 def main(output: Path):
-    ph_uc = load("uc_1_sc_2_aims")
+    ph_uc = load("uc_1_sc_2_aims", primitive_matrix="P")
     ph_sc = load("uc_2_sc_1_aims", primitive_matrix="P")
 
     kpts_uc, connections = get_band_qpoints_and_path_connections(KPATH, npoints=51)
