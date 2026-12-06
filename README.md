@@ -45,9 +45,19 @@ spectral, grid, _ = unfold.calculate_spectral_function_on_grid(grid=freq_grid, s
 
 Example scripts are available at [`examples/`](examples/), including bulk Si, twisted bilayer graphene, and graphene monolayer with a vacancy. Step-by-step walkthroughs are in the [tutorials](https://unphold.readthedocs.io/en/latest/tutorials/si/).
 
+## Contributing
+
+Contributions, bug reports, and questions are welcome. See [docs/contributing.md](docs/contributing.md) for guidelines on reporting issues, setting up a development environment, and submitting pull requests.
+
 ## Citation
 
 If you use unPHold in your research, please cite this Zenodo record: [10.5281/zenodo.17714099](https://doi.org/10.5281/zenodo.17714099).
+
+## Contact
+
+zekun.lou@mpsd.mpg.de
+
+mr2102@cam.ac.uk
 
 ## License
 

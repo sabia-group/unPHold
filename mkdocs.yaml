@@ -21,6 +21,8 @@ nav:
       - Metrics: api/metrics.md
       - Visualization: api/visualize.md
       - Utilities: api/utils.md
+  - Community:
+      - Contributing: contributing.md
 
 plugins:
   - search
