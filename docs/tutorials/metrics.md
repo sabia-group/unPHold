@@ -71,7 +71,7 @@ The LA branches in both graphene and TBG are marked in dark red. L does not dist
   ![TBG unfolded spectrum colored by L](../assets/tbg_metrics_L.png){ width=320 }
   <figcaption>
     <strong>Longitudinality (L).</strong> <strong>Left:</strong> graphene phonon bands colored by L.
-    <strong>Right:</strong> unfolded TBG spectral function, colored by APR, opacity set by unfolding weight.
+    <strong>Right:</strong> unfolded TBG spectral function, colored by V, opacity set by unfolding weight.
   </figcaption>
 </figure>
 
@@ -85,6 +85,6 @@ In both graphene and TBG, the ZA and ZO branches have V close to 1, while all th
   ![TBG unfolded spectrum colored by verticality](../assets/tbg_metrics_Vp2.png){ width=320 }
   <figcaption>
     <strong>Verticality (V).</strong> <strong>Left:</strong> graphene phonon bands colored by V.
-    <strong>Right:</strong> unfolded TBG spectral function, colored by APR, opacity set by unfolding weight.
+    <strong>Right:</strong> unfolded TBG spectral function, colored by V, opacity set by unfolding weight.
   </figcaption>
 </figure>
