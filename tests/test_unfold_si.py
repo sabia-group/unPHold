@@ -6,6 +6,7 @@ from phonopy import Phonopy
 from phonopy.cui.load import load as load_phonopy
 from phonopy.file_IO import read_force_constants_hdf5
 from phonopy.phonon.band_structure import get_band_qpoints_and_path_connections
+from phonopy.unfolding.core import Unfolding
 
 from unphold import Unfold
 from unphold.utils import atoms_ph2ase, concatenate_bands, gaussian_function
@@ -69,6 +70,22 @@ def test_si_weight_conservation(data_dir):
     expected = 3 * len(atoms_uc)  # = 6
     weight_sum_mean = unfold.weights.sum(axis=1).mean()
     assert abs(weight_sum_mean - expected) < 1e-6, f"Weight sum mean {weight_sum_mean:.8f} != {expected}"
+
+
+@pytest.mark.filterwarnings("ignore:it is strongly recommended to provide perm_sc2gen")
+def test_si_unfolding_against_phonopy(data_dir):
+    """Compare ideal Si weights at two nondegenerate k-points, one folded and one not."""
+    ph_sc = _load_si(data_dir, "uc_2_sc_1_aims", primitive_matrix="P")
+    atoms_uc = atoms_ph2ase(_load_si(data_dir, "uc_1_sc_2_aims", primitive_matrix="P").unitcell)
+    unfold = Unfold(unitcell=atoms_uc, supercell=atoms_ph2ase(ph_sc.unitcell), transformation_matrix=SI_TMAT)
+    kpts = numpy.array([[0.07, 0.11, 0.13], [0.37, 0.11, 0.13]])
+    unfold.set_kpts_in_unitcell(kpts, format="fractional")
+    unfold.calculate_sc_phonon(dyn_sc=ph_sc.dynamical_matrix, factor="thz")
+    unfold.calculate_weights()
+
+    reference = Unfolding(ph_sc, SI_TMAT, unfold.sc_by_tmat.get_scaled_positions(), unfold.perm_sc2gen, kpts)
+    reference.run()
+    numpy.testing.assert_allclose(unfold.weights, reference.unfolding_weights, atol=1e-8, rtol=0)
 
 
 @pytest.mark.filterwarnings("ignore:it is strongly recommended to provide perm_sc2gen")
