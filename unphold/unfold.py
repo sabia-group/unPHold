@@ -451,18 +451,23 @@ class Unfold:
         kpt_idx: int,
         grid: numpy.ndarray,
         sigma: float,
-    ) -> numpy.ndarray:
+        metric: numpy.ndarray | None = None,
+    ) -> numpy.ndarray | tuple[numpy.ndarray, numpy.ndarray]:
         weights = self.weights[kpt_idx]
         sc_energies = self.bs_sc_energies[kpt_idx]
         sc_energies_expanded = band_expansion(energies=sc_energies, grid=grid, sigma=sigma)
-        return numpy.einsum("j,jk->k", weights, sc_energies_expanded)
+        spectral = numpy.einsum("j,jk->k", weights, sc_energies_expanded)
+        if metric is None:
+            return spectral
+        return spectral, numpy.einsum("j,jk->k", weights * metric[kpt_idx], sc_energies_expanded)
 
     def calculate_spectral_function_on_grid(
         self,
         grid: numpy.ndarray | None = None,
         sigma: float | None = None,
-    ) -> tuple[numpy.ndarray, numpy.ndarray, float]:
-        """Project weighted supercell bands onto an energy grid.
+        metric: numpy.ndarray | None = None,
+    ) -> tuple[numpy.ndarray | tuple[numpy.ndarray, numpy.ndarray], numpy.ndarray, float]:
+        """Project weighted supercell bands onto an energy grid to obtain the spectral function.
 
         If ``grid`` and ``sigma`` are None, sensible defaults are chosen automatically
         from the range of ``bs_sc_energies``.
@@ -470,12 +475,15 @@ class Unfold:
         Args:
             grid (numpy.ndarray, optional): 1D energy grid.
             sigma (float, optional): Gaussian broadening width (same units as energies).
+            metric (numpy.ndarray, optional): Per-mode metric arr for weighting the contributions, (nkpts, sc_nbands),
+                to multiply with the weights.
 
         Returns:
-            tuple: ``(spectral_function, grid, sigma)`` where ``spectral_function``
-                has shape ``(nkpts, ngrid)``, and ``grid`` and ``sigma`` are the
-                energy grid and broadening used. Nothing is stored on ``self``.
+            tuple: ``(A, grid, sigma)``, or ``((A, A_f), grid, sigma)`` if ``metric`` is given.
+                ``A`` and ``A_f`` have shape ``(nkpts, ngrid)``. Nothing is stored on ``self``.
         """
+        if metric is not None and numpy.shape(metric) != self.weights.shape:
+            raise ValueError(f"metric shape {numpy.shape(metric)} != weights shape {self.weights.shape}")
         if grid is None and sigma is None:
             _div = (self.bs_sc_energies.max() - self.bs_sc_energies.min()) / 2000
             _overshoot = self.bs_sc_energies.max() * 0.05
@@ -496,8 +504,14 @@ class Unfold:
         )
         spectral_function_on_grid = []
         for kpt_idx in iterator:
-            spectral_function_on_grid.append(self._calculate_spectral_function_on_grid_one_kpt(kpt_idx, grid, sigma))
-        return numpy.stack(spectral_function_on_grid, axis=0), grid, sigma
+            spectral_function_on_grid.append(
+                self._calculate_spectral_function_on_grid_one_kpt(kpt_idx, grid, sigma, metric)
+            )
+        if metric is None:  # then spectral_function_on_grid is a list of 1D arr
+            return numpy.stack(spectral_function_on_grid, axis=0), grid, sigma
+        # or we shall unpack the list of (A, A_f) pairs
+        spectral, spectral_metric = numpy.stack(spectral_function_on_grid, axis=1)
+        return (spectral, spectral_metric), grid, sigma
 
     def load_sc_phonon(self, save_fpath: str) -> float:
         """Load a previously saved supercell phonon band structure.

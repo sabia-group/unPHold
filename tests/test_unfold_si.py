@@ -135,3 +135,30 @@ def test_calculate_sc_phonon_mismatched_primitive_raises(data_dir, primitive_mat
     unfold.set_kpts_in_unitcell(numpy.array([[0.0, 0.0, 0.0]]), format="fractional")
     with pytest.raises(ValueError, match="primitive_matrix"):
         unfold.calculate_sc_phonon(dyn_sc=ph_sc.dynamical_matrix, factor="thz")
+
+
+@pytest.mark.filterwarnings("ignore:it is strongly recommended to provide perm_sc2gen")
+def test_si_spectral_metric(data_dir):
+    """With ``metric``, A is unchanged and A_f = sum_nu f w g; a wrong metric shape raises."""
+    ph_sc = _load_si(data_dir, "uc_2_sc_1_aims", primitive_matrix="P")
+    atoms_uc = atoms_ph2ase(_load_si(data_dir, "uc_1_sc_2_aims", primitive_matrix="P").unitcell)
+    unfold = Unfold(unitcell=atoms_uc, supercell=atoms_ph2ase(ph_sc.unitcell), transformation_matrix=SI_TMAT)
+    unfold.set_kpts_in_unitcell(numpy.linspace(SI_KPATH[0][0], SI_KPATH[0][1], 6), format="fractional")
+    unfold.calculate_sc_phonon(dyn_sc=ph_sc.dynamical_matrix, factor="thz")
+    unfold.calculate_weights()
+
+    spectral, grid, _ = unfold.calculate_spectral_function_on_grid(grid=ENERGY_GRID, sigma=SIGMA)
+    metric = numpy.random.default_rng(0).uniform(size=unfold.weights.shape)
+    (spectral_a, spectral_f), _, _ = unfold.calculate_spectral_function_on_grid(ENERGY_GRID, SIGMA, metric=metric)
+
+    expected = numpy.stack(
+        [
+            (w * f) @ gaussian_function(grid, mu=e, sigma=SIGMA)
+            for w, f, e in zip(unfold.weights, metric, unfold.bs_sc_energies, strict=True)
+        ]
+    )
+    numpy.testing.assert_allclose(spectral_a, spectral, rtol=0, atol=1e-12)
+    numpy.testing.assert_allclose(spectral_f, expected, rtol=1e-10, atol=1e-12)
+
+    with pytest.raises(ValueError, match="metric shape"):
+        unfold.calculate_spectral_function_on_grid(metric=metric[:, :-1])
