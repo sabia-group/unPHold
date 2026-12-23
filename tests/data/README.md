@@ -40,7 +40,11 @@ These cases include an extra `tmat.npz` file (the transformation matrix used to 
 Calculated by MLIP (MACE-MH-1 with D3 dispersion), atoms and lattice (if exists) fully relaxed
 - `graphene_MePTCDI_2x2_mace`
     - `tmat.npz`: transformation matrices `tmat_graphene` (det 116) and `tmat_mol` (det 4)
-    - `force_constants.h5` here is large (~107 MB), one can calculate it from the phonopy yaml. Available upon request.
+    - `force_constants.h5` (~107 MiB) is excluded from git and hosted in the [`data-v1` release](https://github.com/sabia-group/unPHold/releases/tag/data-v1); download it before running `examples/unfold_mol2dmat.py` on a local machine:
+      ```bash
+      curl -L -o tests/data/mol2dmat/graphene_MePTCDI_2x2_mace/force_constants.h5 \
+        https://github.com/sabia-group/unPHold/releases/download/data-v1/force_constants.h5
+      ```
 - `MePTCDI_mace`
     - `relaxed_sym.xyz`: the relaxed molecule (C2h symmetrized, no cell), reference geometry of the force constants
     - used by `examples/unfold_mol2dmat.py` as the molecular alignment reference and for the DOS comparison

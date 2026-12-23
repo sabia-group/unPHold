@@ -239,6 +239,11 @@ class Unfold:
                 progress bar. If False (default), diagonalise all k-points in a
                 single Phonopy call (faster, but progress cannot be tracked since
                 it is internal to Phonopy).
+
+        Raises:
+            ValueError: If ``factor`` is unsupported, or if ``dyn_sc.primitive`` does
+                not match ``self.sc`` (e.g. when Phonopy was loaded without
+                ``primitive_matrix="P"``).
         """
         if isinstance(factor, float):
             pass
@@ -249,6 +254,14 @@ class Unfold:
             factor = {"ev": VASP_TO_EV, "mev": VASP_TO_EV * 1e3, "thz": VASP_TO_THZ, "cm": VASP_TO_CM}[factor]
         else:
             raise ValueError(f"factor={factor!r} not supported")
+
+        dyn_prim = dyn_sc.primitive
+        if len(dyn_prim) != len(self.sc) or not numpy.allclose(dyn_prim.cell, self.sc_la, atol=1e-5):
+            raise ValueError(
+                "dyn_sc.primitive does not match supercell "
+                f"(got {len(dyn_prim)} atoms vs {len(self.sc)}, or mismatched cell vectors). "
+                'Load the Phonopy object with primitive_matrix="P" so that dyn_sc is built on the same cell as supercell.'
+            )
 
         time_start = time.time()
         if show_progress:

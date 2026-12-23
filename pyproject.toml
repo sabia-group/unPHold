@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "unPHold"
-version = "0.1.0"
+version = "1.1.0"
 description = "Phonon band unfolding from supercells to primitive cells, for relaxed, defective, and moiré structures"
 readme = "README.md"
 license = { file = "LICENSE" }
@@ -16,6 +16,7 @@ dependencies = [
     "numpy>=1.24",
     "ase>=3.23",  # make_supercell(order=...) introduced in 3.23.0
     "phonopy>=3.0",
+    "matplotlib>=3.8.4",  # first release with wheels built against numpy 2
     "tqdm>=4.0",
 ]
 
@@ -38,6 +39,9 @@ Repository = "https://github.com/sabia-group/unPHold"
 
 [tool.hatch.build.targets.wheel]
 packages = ["unphold"]
+
+[tool.hatch.build.targets.sdist]
+include = ["/unphold", "/CITATION.cff"]
 
 [tool.ruff]
 line-length = 120

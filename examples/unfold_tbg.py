@@ -97,8 +97,8 @@ def main(
     out.mkdir(parents=True, exist_ok=True)
 
     atoms_gp_pc = read(tbg_dir / "gp_pc.xyz")
-    ph_blg = load(blg_dir)
-    ph_tbg = load(tbg_dir)
+    ph_blg = load(blg_dir, primitive_matrix="P")
+    ph_tbg = load(tbg_dir, primitive_matrix="P")
     tmat_l0 = dict(**numpy.load(tbg_dir / "tmat.npz", allow_pickle=True))["tmat_l0"]
     atoms_tbg_uc = atoms_ph2ase(ph_tbg.unitcell)
 

@@ -21,7 +21,7 @@ GRAPHENE_TMAT = numpy.diag([9, 9, 1])  # 2-atom primitive cell -> ideal 9×9×1 
 def _load_graphene(data_dir, name) -> Phonopy:
     """Load phonopy object + force constants for one graphene run directory."""
     run_dir = data_dir / "graphene" / name
-    ph = load_phonopy(run_dir / "phonopy.yaml")
+    ph = load_phonopy(run_dir / "phonopy.yaml", primitive_matrix="P")
     ph.force_constants = read_force_constants_hdf5(run_dir / "force_constants.h5")
     return ph
 

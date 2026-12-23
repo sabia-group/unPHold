@@ -172,7 +172,7 @@ def test_verticality_p1_over_weights_small_displacements():
 def test_from_phonopy_wrappers_match_direct(data_dir):
     """The *_from_phonopy wrappers reproduce the direct per-segment computation on graphene."""
     run_dir = data_dir / "graphene" / "uc_1_sc_9_mace"
-    ph = load_phonopy(run_dir / "phonopy.yaml")
+    ph = load_phonopy(run_dir / "phonopy.yaml", primitive_matrix="P")
     ph.force_constants = read_force_constants_hdf5(run_dir / "force_constants.h5")
     kpts, connections = get_band_qpoints_and_path_connections(
         [[[0.0, 0.0, 0.0], [0.5, 0.0, 0.0], [2 / 3, 1 / 3, 0.0]]], npoints=3

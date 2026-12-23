@@ -79,8 +79,8 @@ def _overlay_bands(ax, bs, color="red", alpha=0.5, lw=0.8):
 
 def main(output: Path, npoints: int = 21):
     atoms_pc = read(DATA / "vacancy_uc_9_sc_1_mace" / "gp_pc.xyz")  # relaxed 2-atom primitive cell
-    ph_pc = load("uc_1_sc_9_mace")  # only for the PC reference bands
-    ph_vac = load("vacancy_uc_9_sc_1_mace")
+    ph_pc = load("uc_1_sc_9_mace", primitive_matrix="P")  # only for the PC reference bands
+    ph_vac = load("vacancy_uc_9_sc_1_mace", primitive_matrix="P")
 
     sc_real = atoms_ph2ase(ph_vac.unitcell)  # 161-atom cell with one vacancy
 

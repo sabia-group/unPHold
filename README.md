@@ -3,7 +3,7 @@
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.17714099.svg)](https://doi.org/10.5281/zenodo.17714099)
 [![Documentation Status](https://readthedocs.org/projects/unphold/badge/?version=latest)](https://unphold.readthedocs.io/en/latest/?badge=latest)
 [![CI](https://github.com/sabia-group/unPHold/actions/workflows/tests_main.yml/badge.svg)](https://github.com/sabia-group/unPHold/actions/workflows/tests_main.yml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://github.com/sabia-group/unPHold/blob/main/LICENSE)
 
 **unPHold** unfolds phonon band structures from a supercell Brillouin zone onto a smaller unit cell Brillouin zone.
 
@@ -43,12 +43,22 @@ unfold.calculate_weights()
 spectral, grid, _ = unfold.calculate_spectral_function_on_grid(grid=freq_grid, sigma=0.1)
 ```
 
-Example scripts are available at [`examples/`](examples/), including bulk Si, twisted bilayer graphene, and graphene monolayer with a vacancy. Step-by-step walkthroughs are in the [tutorials](https://unphold.readthedocs.io/en/latest/tutorials/si/).
+Example scripts are available at [`examples/`](https://github.com/sabia-group/unPHold/tree/main/examples), including bulk Si, twisted bilayer graphene, and graphene monolayer with a vacancy. Step-by-step walkthroughs are in the [tutorials](https://unphold.readthedocs.io/en/latest/tutorials/si/).
+
+## Contributing
+
+Contributions, bug reports, and questions are welcome. See [docs/contributing.md](https://github.com/sabia-group/unPHold/blob/main/docs/contributing.md) for guidelines on reporting issues, setting up a development environment, and submitting pull requests.
 
 ## Citation
 
 If you use unPHold in your research, please cite this Zenodo record: [10.5281/zenodo.17714099](https://doi.org/10.5281/zenodo.17714099).
 
+## Contact
+
+zekun.lou@mpsd.mpg.de
+
+mr2102@cam.ac.uk
+
 ## License
 
-unPHold is distributed under the [MIT license](LICENSE).
+unPHold is distributed under the [MIT license](https://github.com/sabia-group/unPHold/blob/main/LICENSE).
