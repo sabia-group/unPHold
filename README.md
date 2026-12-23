@@ -5,16 +5,16 @@
 [![CI](https://github.com/sabia-group/unPHold/actions/workflows/tests_main.yml/badge.svg)](https://github.com/sabia-group/unPHold/actions/workflows/tests_main.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://github.com/sabia-group/unPHold/blob/main/LICENSE)
 
-**unPHold** unfolds phonon band structures from a supercell Brillouin zone onto a smaller unit cell Brillouin zone.
+**unPHold** is a Python package for phonon unfolding and mode characterization in complex supercells.
 
 **Documentation**: [unphold.readthedocs.io](https://unphold.readthedocs.io/en/latest/)
 
 ## Features
 
-- Handles 3D and 2D systems, moiré superlattices, defective structures, and relaxed or deregistered structures.
+- Handles 3D and 2D systems, moiré superlattices, layered materials, defective structures, and relaxed or deregistered structures.
 - Per-mode unfolding weights and unfolded band structure visualization.
 - Mode-character metrics: acoustic participation ratio (APR), longitudinality (L), and out-of-plane verticality (V).
-- Visualization of real-space phonon displacements.
+- Visualization of metric-weighted spectral functions and real-space phonon displacements.
 - Built on [phonopy](https://phonopy.github.io/phonopy/): unPHold reuses phonopy's force constants and structural data, so it works with any force-constant source, including density-functional theory (DFT) codes and machine-learning interatomic potentials (MLIPs).
 
 ## Installation

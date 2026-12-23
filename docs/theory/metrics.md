@@ -2,7 +2,7 @@
 
 Beyond the unfolding weight, unPHold provides three scalar metrics that characterize the eigenvector of each phonon mode.
 They can be computed directly from the phonon eigenvectors, or equally from the unfolded modes.
-A hands-on tutorial that computes and plots all three metrics on monolayer graphene is available at [Graphene phonon mode characterization](../tutorials/metrics.md).
+A hands-on tutorial that computes and plots all three metrics on monolayer graphene and twisted bilayer graphene is available at [Graphene phonon mode characterization](../tutorials/metrics.md).
 
 As a reminder of notation: \(e^\kappa_{\mathbf{q},n}\) is the norm\(=1\) eigenvector component of phonon mode \(n\) at wavevector \(\mathbf{q}\) on atom \(\kappa\), and \(N\) is the number of atoms.
 
@@ -58,3 +58,14 @@ Computed by [`unphold.metrics.compute_V()`][unphold.metrics.compute_V].
 
 [^kamencek]: T. Kamencek, *Understanding Phonon-Related Properties in Metal-Organic Frameworks for Controlling Their Mechanical and Thermal Characteristics*, PhD thesis, Technische Universität Graz (2022).
 [^legenstein]: L. Legenstein, L. Reicht, T. Kamencek, and E. Zojer, *Anisotropic Phonon Bands in H-Bonded Molecular Crystals: The Instructive Case of α-Quinacridone*, ACS Mater. Au **3**, 371 (2023).
+
+## Weighted spectral function
+
+To visualize the phonon mode character \(f_{\mathbf{q},n}\) with the unfolded spectral function (see [definition](../theory/unfolding.md#visualizing-by-spectral-function)), we define the weighted spectral function:
+
+\[
+A_f(\mathbf{q}, \omega) = \sum_n f_{\mathbf{q},n} w_{\mathbf{q},n}\, g_\sigma(\omega - \omega_{\mathbf{q}n}).
+\]
+
+The \(f_{\mathbf{q},n}\) can be any per-mode quantity, e.g. metrics like APR, L, or V, or any other user-defined quantity.
+With \(f_{\mathbf{q},n}=1\), \(A_f(\mathbf{q}, \omega)\) reduces to the original spectral function \(A(\mathbf{q}, \omega)\).

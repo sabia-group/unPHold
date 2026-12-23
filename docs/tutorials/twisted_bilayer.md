@@ -182,6 +182,8 @@ The weight is ≈ 0.5 because a purely out-of-plane, unit-normalized eigenvector
   </figcaption>
 </figure>
 
+A more detailed demonstration of analyzing the unfolded phonon bands with metrics is available in the [metrics tutorial](metrics.md).
+
 ---
 
 ## LBM splitting in a larger moiré cell

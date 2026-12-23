@@ -71,3 +71,28 @@ def test_graphene_vacancy_weight_conservation(data_dir):
     expected = 3 * len(atoms_pc) - 3 * n_vac / unfold.nucs_in_sc  # 6 - 3/81 = 5.96296...
     weight_sum_mean = unfold.weights.sum(axis=1).mean()
     assert abs(weight_sum_mean - expected) < 1e-4, f"Weight sum mean {weight_sum_mean:.8f} != {expected:.8f}"
+
+
+def test_graphene_vacancy_weight_periodicity(data_dir):
+    """Check that phase compensation gives the same total weight for each degenerate
+    subspace at k and k+G, where G is a primitive reciprocal lattice vector.
+    """
+    ph_vac, atoms_pc, sc_real, match = _match_vacancy(data_dir)
+    assert match["fail_reason"] is None, match["fail_reason"]
+    unfold = Unfold(
+        unitcell=atoms_pc,
+        supercell=sc_real,
+        transformation_matrix=GRAPHENE_TMAT,
+        perm_sc2gen=match["perm_real2ideal"],
+        compensate_disp_phase=True,
+    )
+    kpts = numpy.array([[0.031, -0.017, 0.0], [1.031, -0.017, 0.0]])
+    unfold.set_kpts_in_unitcell(kpts, format="fractional")
+    unfold.calculate_sc_phonon(ph_vac.dynamical_matrix, factor="thz")
+    unfold.calculate_weights()
+
+    # Only the summed weight is invariant under rotations within a degenerate subspace.
+    gaps = numpy.diff(unfold.bs_sc_energies[0])
+    starts = numpy.r_[0, 1 + numpy.flatnonzero(gaps >= 1e-4)]  # THz
+    weights = numpy.add.reduceat(unfold.weights, starts, axis=1)
+    numpy.testing.assert_allclose(weights[0], weights[1], atol=1e-8, rtol=0)

@@ -18,7 +18,7 @@ from phonopy.phonon.band_structure import BandStructure
 from phonopy.physical_units import get_physical_units as _get_phonopy_units
 from tqdm import tqdm
 
-from .utils import band_expansion, match_two_atoms
+from .utils import band_expansion, fractional_part_around_zero, match_two_atoms
 
 _pu = _get_phonopy_units()
 VASP_TO_THZ = _pu.DefaultToTHz
@@ -104,6 +104,7 @@ class Unfold:
         spatial_tolerance: float = 5e-2,
         perm_sc2gen: numpy.ndarray | None = None,
         verbose: bool = False,
+        compensate_disp_phase: bool = False,
     ):
         """
         Args:
@@ -123,6 +124,12 @@ class Unfold:
                 to ``sc_by_tmat`` position-by-position (requires equal atom counts and no
                 vacancies).
             verbose (bool): Show progress bars.
+            compensate_disp_phase (bool): To project extended-zone phonon modes
+                onto ideal sites in `sc_by_tmat`, multiply each matched atom's mode by
+                $\\exp(2\\pi i\\,\\mathbf{k}\\cdot\\delta\\mathbf{s})$.
+                Here $\\delta\\mathbf{s}$ is the static displacement from the ideal site
+                in supercell fractional coordinates.
+                Applies only to the default algorithm (v2).
 
         Note:
             Prepare supercell data and load the supercell with ``primitive_matrix="P"``.
@@ -135,6 +142,7 @@ class Unfold:
         self.perm_sc2gen = perm_sc2gen
         self.spatial_tolerance = spatial_tolerance
         self.verbose = verbose
+        self.compensate_disp_phase = compensate_disp_phase
         self.prepare()
 
     def __repr__(self):
@@ -179,6 +187,7 @@ class Unfold:
                 raise ValueError(_match["fail_reason"])
             self.perm_sc2gen = _match["atoms_indices_a2b"]
 
+        self._displacements_frac = None
         self.nucs_in_sc = len(self.sc_by_tmat) // len(self.uc)
 
         self.uc_la = numpy.array(self.uc.cell)
@@ -363,14 +372,14 @@ class Unfold:
     def _calculate_weights_one_kpt_v2(self, kpt_idx: int) -> numpy.ndarray:
         """Spectral weights of every supercell band at one k-point.
 
-        Direct transcription of
+        With the default phase convention, this evaluates
 
         $$w_{k,\\nu} = \\frac{1}{N_{uc}} \\sum_{\\kappa\\alpha}
           \\Big| \\sum_p e^{sc}_{(p\\kappa)\\alpha,\\nu}(k) \\Big|^2$$
 
         The unit-cell Cartesian displacement basis vector for (atom $\\kappa$, direction
         $\\alpha$) is 1 on every copy of $\\kappa$ and 0 elsewhere, so the overlap with a
-        supercell eigenvector is just the sum over the $N_{uc}$ copies. No Bloch phase
+        supercell eigenvector is just the sum over the $N_{uc}$ copies. No extra Bloch phase
         appears: the supercell eigenvector is evaluated at the extended-zone point
         $q' = k$, and phonopy's atomic gauge already carries the phase.
 
@@ -393,6 +402,24 @@ class Unfold:
         valid = self.perm_sc2gen >= 0
         sc2gen_modes[valid] = sc_modes[self.perm_sc2gen[valid]]
 
+        if self.compensate_disp_phase:
+            """
+            Since phonon modes are evaluated in the extended BZ, atomic displacements
+            from ideal sites introduce a BZ-zone-dependent phase (i.e. k & k+G).
+            With compensate_disp_phase=True, we equivalently project on the ideal-site
+            basis; with compensate_disp_phase=False, we project on the displaced-site
+            basis.
+            """
+            if self._displacements_frac is None:
+                delta = self.sc.positions[self.perm_sc2gen[valid]] - self.sc_by_tmat.positions[valid]
+                # Remove the common translation before wrapping periodic components.
+                ds = (delta - delta[:1]) @ self.sc_bz.T
+                ds[:, self.sc.pbc] = fractional_part_around_zero(ds[:, self.sc.pbc])
+                self._displacements_frac = numpy.zeros((gen_natoms, 3))
+                self._displacements_frac[valid] = ds
+            phase = numpy.exp(2j * numpy.pi * (self._displacements_frac @ self.kpts_sc_frac[kpt_idx]))
+            sc2gen_modes = sc2gen_modes * phase[:, None, None]
+
         # sc_by_tmat is built cell-major (by default param), so the copies of each unit-cell atom
         # are the leading axis and the overlap is a plain sum over it.
         overlap = sc2gen_modes.reshape(self.nucs_in_sc, uc_natoms, 3, nbands).sum(axis=0)
@@ -403,6 +430,7 @@ class Unfold:
     def calculate_weights(self, algo_version: int = 2):
         """Calculate spectral weights for all k-points.
 
+        Please use v2, because v1 is not efficient enough. Only v2 applies `compensate_disp_phase`.
         Results are stored in ``self.weights``, shape ``(nkpts, sc_nbands)``.
         """
         weights = []
@@ -423,18 +451,23 @@ class Unfold:
         kpt_idx: int,
         grid: numpy.ndarray,
         sigma: float,
-    ) -> numpy.ndarray:
+        metric: numpy.ndarray | None = None,
+    ) -> numpy.ndarray | tuple[numpy.ndarray, numpy.ndarray]:
         weights = self.weights[kpt_idx]
         sc_energies = self.bs_sc_energies[kpt_idx]
         sc_energies_expanded = band_expansion(energies=sc_energies, grid=grid, sigma=sigma)
-        return numpy.einsum("j,jk->k", weights, sc_energies_expanded)
+        spectral = numpy.einsum("j,jk->k", weights, sc_energies_expanded)
+        if metric is None:
+            return spectral
+        return spectral, numpy.einsum("j,jk->k", weights * metric[kpt_idx], sc_energies_expanded)
 
     def calculate_spectral_function_on_grid(
         self,
         grid: numpy.ndarray | None = None,
         sigma: float | None = None,
-    ) -> tuple[numpy.ndarray, numpy.ndarray, float]:
-        """Project weighted supercell bands onto an energy grid.
+        metric: numpy.ndarray | None = None,
+    ) -> tuple[numpy.ndarray | tuple[numpy.ndarray, numpy.ndarray], numpy.ndarray, float]:
+        """Project weighted supercell bands onto an energy grid to obtain the spectral function.
 
         If ``grid`` and ``sigma`` are None, sensible defaults are chosen automatically
         from the range of ``bs_sc_energies``.
@@ -442,12 +475,15 @@ class Unfold:
         Args:
             grid (numpy.ndarray, optional): 1D energy grid.
             sigma (float, optional): Gaussian broadening width (same units as energies).
+            metric (numpy.ndarray, optional): Per-mode metric arr for weighting the contributions, (nkpts, sc_nbands),
+                to multiply with the weights.
 
         Returns:
-            tuple: ``(spectral_function, grid, sigma)`` where ``spectral_function``
-                has shape ``(nkpts, ngrid)``, and ``grid`` and ``sigma`` are the
-                energy grid and broadening used. Nothing is stored on ``self``.
+            tuple: ``(A, grid, sigma)``, or ``((A, A_f), grid, sigma)`` if ``metric`` is given.
+                ``A`` and ``A_f`` have shape ``(nkpts, ngrid)``. Nothing is stored on ``self``.
         """
+        if metric is not None and numpy.shape(metric) != self.weights.shape:
+            raise ValueError(f"metric shape {numpy.shape(metric)} != weights shape {self.weights.shape}")
         if grid is None and sigma is None:
             _div = (self.bs_sc_energies.max() - self.bs_sc_energies.min()) / 2000
             _overshoot = self.bs_sc_energies.max() * 0.05
@@ -468,8 +504,14 @@ class Unfold:
         )
         spectral_function_on_grid = []
         for kpt_idx in iterator:
-            spectral_function_on_grid.append(self._calculate_spectral_function_on_grid_one_kpt(kpt_idx, grid, sigma))
-        return numpy.stack(spectral_function_on_grid, axis=0), grid, sigma
+            spectral_function_on_grid.append(
+                self._calculate_spectral_function_on_grid_one_kpt(kpt_idx, grid, sigma, metric)
+            )
+        if metric is None:  # then spectral_function_on_grid is a list of 1D arr
+            return numpy.stack(spectral_function_on_grid, axis=0), grid, sigma
+        # or we shall unpack the list of (A, A_f) pairs
+        spectral, spectral_metric = numpy.stack(spectral_function_on_grid, axis=1)
+        return (spectral, spectral_metric), grid, sigma
 
     def load_sc_phonon(self, save_fpath: str) -> float:
         """Load a previously saved supercell phonon band structure.
@@ -509,6 +551,7 @@ class Unfold:
             "spatial_tolerance": self.spatial_tolerance,
             "perm_sc2gen": self.perm_sc2gen,
             "verbose": self.verbose,
+            "compensate_disp_phase": self.compensate_disp_phase,
             "kpts_uc_frac": getattr(self, "kpts_uc_frac", None),
             "bs_sc_energies": getattr(self, "bs_sc_energies", None),
             "bs_sc_eigenvecs": getattr(self, "bs_sc_eigenvecs", None),
@@ -542,6 +585,9 @@ class Unfold:
             spatial_tolerance=payload["spatial_tolerance"],
             perm_sc2gen=payload["perm_sc2gen"],
             verbose=payload["verbose"],
+            compensate_disp_phase=payload.get(
+                "compensate_disp_phase", payload.get("compensate_relaxation_phase", False)
+            ),
         )
         # kpts_sc_frac/kpts_cart are not stored - re-derived from kpts_uc_frac and tmat
         if payload["kpts_uc_frac"] is not None:
