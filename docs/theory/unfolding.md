@@ -132,6 +132,18 @@ This is the formula `unPHold` evaluates.
 
 The weights are bounded between 0 and 1: 0 meaning the supercell mode carries no unit-cell character at \(\mathbf{k}\), and 1 meaning it is exactly a unit-cell Bloch mode at \(\mathbf{k}\).
 
+## Visualizing by spectral function
+
+To visualize the unfolded weights, we can further evaluate the unfolded spectral function \(A(\mathbf{k}, \omega)\) on a grid of \(\mathbf{k}\) and \(\omega\) points:
+
+\[
+A(\mathbf{k}, \omega) = \sum_\nu w_{\mathbf{k},\nu}\, g_\sigma(\omega - \omega_{\mathbf{k}\nu}),
+\]
+
+where \(g_\sigma\) is a broadening function chosen as a Gaussian of width \(\sigma\).
+The unfolded spectral function shall resembles the unit-cell phonon bands, with small deviations that depend on the interatomic interactions in the supercell.
+
+
 ## References
 
 The unfolding methodology follows P. B. Allen et al.[^allen].
