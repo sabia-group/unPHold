@@ -1,6 +1,7 @@
 # Defect Materials: Graphene Monolayer Vacancy
 
 In this section, we unfold the phonons of a graphene monolayer with a single vacancy back to the primitive cell.
+Substitutional defects, interstitials, and adatoms are discussed in [the last section](#other-defects).
 The example script is available at [`examples/unfold_graphene_vacancy.py`](https://github.com/sabia-group/unPHold/blob/main/examples/unfold_graphene_vacancy.py).
 We obtain the forces from the model [MACE-OMAT-0](https://github.com/ACEsuit/mace-foundations); data is available at [`tests/data/graphene`](https://github.com/sabia-group/unPHold/blob/main/tests/data/graphene).
 The following code snippets are extracted from the example script.
@@ -107,3 +108,10 @@ Two reasons explain this:
 First, the monolayer graphene with a single vacancy is still flat, so the out-of-plane motion stays decoupled from the in-plane motion (the $xz$ and $yz$ elements of the force constants are close to zero), whereas the in-plane longitudinal and transverse motions are coupled by the vacancy.
 Second, most of a carbon-carbon bond's stiffness acts within the plane: displacing an atom in-plane stretches its bonds directly, while displacing it out of the plane only bends them, which costs far less energy.
 Removing an atom cuts three bonds, and what disappears with them is mostly in-plane restoring force, so the vacancy is a strong scatterer for the in-plane branches but a weak one for the out-of-plane branches.
+
+## Other defects
+
+For substitutional defects, we can create a copy of the structure for atom matching and temporarily replace the chemical symbols of the substituting atoms with those of the corresponding host atoms.
+For interstitials and adatoms, we also create a copy of the structure that excludes the additional atoms for matching, and then map the resulting indices back to the original supercell.
+
+These are pragmatic solutions for atom matching only. The phonon calculation still uses the original supercell with the defects.
